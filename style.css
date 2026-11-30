@@ -375,3 +375,15 @@ main{padding:12px 14px 8px}
 .refb i { font-style: normal; font-size: 17px; line-height: 1; }
 .refb:active { background: #e6f4f1; }
 .refb.busy { opacity: .55; pointer-events: none; }
+
+/* 去重分组折叠 */
+.dupgrp{background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+.dupgrp>summary{list-style:none;cursor:pointer;padding:12px 13px;display:flex;align-items:center;gap:9px}
+.dupgrp>summary::-webkit-details-marker{display:none}
+.dupgrp>summary::before{content:'▸';color:#94a3b8;font-size:12px;flex:none}
+.dupgrp[open]>summary::before{content:'▾'}
+.dg-stem{flex:1;font-size:12.5px;line-height:1.5;color:var(--tx2)}
+.dg-meta{font-size:11px;color:var(--tx3);white-space:nowrap}
+.dupchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 13px 12px}
+.dup-actions{position:sticky;bottom:0;background:#fff;padding:12px 0 0;margin-top:14px;border-top:1px solid var(--line)}
+.dup-actions .desc{margin-bottom:0}

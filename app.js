@@ -19,7 +19,7 @@
 
   const S = {
     user: '', rec: { u: '', updated: 0, progress: {}, fav: [], sessions: [] }, tab: 'quiz', view: 'setup',
-    filter: { tp: '', chap: '', kp: '', scope: 'all', order: 'seq' },
+    filter: { tp: '', chap: '', kp: '', scope: 'all', order: 'seq', noNoun: false },
     fold: { tp: true, chap: true, kp: true }, mo: {}, mo2: {}, mw: '', mem: {}, mf: 'all',
     queue: [], idx: 0, phase: 'ask', revealed: {}, picked: null,
     session: null, token: '', repo: 'EVAER522/877-biochem', branch: 'main',
@@ -535,13 +535,14 @@
     const ch = f.chap ? (CHS.find(c => c.id === f.chap) || {}).name : '全部章节';
     const kp = f.kp ? f.kp : '全部考点';
     const sc = { all: '全部题', weak: '未掌握', forgot: '只刷忘记', vague: '模糊待巩固', fav: '收藏' }[f.scope];
-    return { ch, kp, sc, tp: f.tp };
+    return { ch, kp, sc, tp: f.tp, noNoun: f.noNoun };
   }
   function buildQueue() { return buildQueueWith(S.filter); }
   function buildQueueWith(f) {
     const prog = S.rec.progress, fav = S.rec.fav;
     let list = BANK.filter(q => {
       if (f.tp && tpGroup(q) !== f.tp) return false;
+      if (f.noNoun && !f.tp && tpGroup(q) === '名词') return false;   // 仅“全部题型”下生效；单独选了名词解释就以选择为准
       if (f.chap && q.chap !== f.chap) return false;
       if (f.kp && q.kp !== f.kp) return false;
       const st = prog[q.id];
@@ -602,6 +603,8 @@
     const scopes = [['all', '全部题'], ['weak', '未掌握'], ['forgot', '只刷忘记'], ['vague', '模糊待巩固'], ['fav', '我的收藏']];
     const scopeChips = scopes.map(([v, t]) => `<button class="chip ${f.scope === v ? 'on' : ''}" data-act="scope" data-v="${v}">${t}</button>`).join('');
     const cnt = buildQueue().length;
+    const cntTP = (tp, noNoun) => buildQueueWith(Object.assign({}, f, { tp, noNoun })).length;
+    const nSubj = cntTP('大题', false), nNoNoun = cntTP('', true);
     const p = S.rec.progress;
     const known = Object.values(p).filter(x => x.r === 'known').length;
     const sn = snapInfo();
@@ -651,6 +654,18 @@
         <div class="qn sub">题干 · 答案 · 考点</div>
       </button>
     </div>
+    <div class="quick">
+      <button class="qcard" data-act="quickTP" data-v="大题">
+        <div class="qt">只刷问答计算</div>
+        <div class="qn">${nSubj}<span>题</span></div>
+        <div class="qn sub">简答 · 论述 · 计算</div>
+      </button>
+      <button class="qcard" data-act="quickTP" data-v="noNoun">
+        <div class="qt">去掉名词解释</div>
+        <div class="qn">${nNoNoun}<span>题</span></div>
+        <div class="qn sub">选择 · 判断 · 填空 · 问答</div>
+      </button>
+    </div>
     ${snapCard}
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:6px">
@@ -659,8 +674,9 @@
         <div class="badge pri">${cnt} 题</div>
       </div>
       <div class="filterset">
-        ${foldHead('tp', '按题型', f.tp || '全部')}
-        ${S.fold.tp ? '' : `<div class="foldbody">${tpChips}</div>`}
+        ${foldHead('tp', '按题型', f.tp || (f.noNoun ? '全部（不含名词解释）' : '全部'))}
+        ${S.fold.tp ? '' : `<div class="foldbody">${tpChips}
+          <button class="chip exc ${f.noNoun ? 'on' : ''}" data-act="noNoun">不含名词解释<span class="n">${tpCnt['名词'] || 0}</span></button></div>`}
         ${foldHead('chap', '按章节', chName)}
         ${S.fold.chap ? '' : `<div class="foldbody">${chapChips}</div>`}
         ${foldHead('kp', '按考点', f.chap ? (f.kp || '全部考点') : '先选章节')}
@@ -1660,7 +1676,7 @@
     const map = new Map(BANK.map(q => [q.id, q]));
     const list = s.ids.map(id => map.get(id)).filter(Boolean);
     if (!list.length) { clearSess(); toast('上次的题目已失效'); render(); return; }
-    S.filter = Object.assign({ tp: '', chap: '', kp: '', scope: 'all', order: 'seq' }, s.filter || {});
+    S.filter = Object.assign({ tp: '', chap: '', kp: '', scope: 'all', order: 'seq', noNoun: false }, s.filter || {});
     S.queue = list;
     pushPlace(currentPlace());
     S.custom = ''; S.ephemeral = false;
@@ -1711,7 +1727,13 @@
       const act = el.dataset.act, v = el.dataset.v, i = el.dataset.i, r = el.dataset.r;
       switch (act) {
         case 'fold': S.fold[v] = !S.fold[v]; render(); return;
-        case 'tp': S.filter.tp = v; S.filter.chap = ''; S.filter.kp = ''; render(); return;
+        case 'tp': S.filter.tp = v; S.filter.noNoun = false; S.filter.chap = ''; S.filter.kp = ''; render(); return;
+        case 'noNoun': S.filter.noNoun = !S.filter.noNoun; render(); return;
+        case 'quickTP': {
+          if (v === 'noNoun') { S.filter.tp = ''; S.filter.noNoun = true; }
+          else { S.filter.tp = v; S.filter.noNoun = false; }
+          startSession(); return;
+        }
         case 'chap': S.filter.chap = v; S.filter.kp = ''; render(); return;
         case 'kp': S.filter.kp = v; render(); return;
         case 'scope': S.filter.scope = v; render(); return;

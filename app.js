@@ -1249,12 +1249,12 @@
         <button class="chip ${S.dup.includeNoun ? 'on' : ''}" data-act="dupNoun">${S.dup.includeNoun ? '✓ ' : ''}名词解释也去重</button>
         <span class="k" id="dupCount">${shown.length} 组 · 将隐藏 ${extra} 条</span>
       </div>
+      <div class="desc" style="margin-top:10px">组内默认留最早年份；点其它年份可改留哪一条。写入仓库 dedup.json，所有设备同步。</div>
       <div style="margin-top:8px">${rows || '<div class="muted">没有检测到重复题</div>'}</div>
       <div class="dup-actions">
         <button class="btn block" data-act="dupApply">应用去重（隐藏 ${extra} 条）</button>
         ${HIDDEN.size ? `<button class="btn ghost block" style="margin-top:8px" data-act="dupReset">恢复已隐藏的 ${HIDDEN.size} 条</button>` : ''}
         <button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">关闭</button>
-        <div class="desc" style="margin-top:10px">组内默认留最早年份；点其它年份可改留哪一条。写入仓库 dedup.json，所有设备同步。</div>
       </div>`;
   }
 

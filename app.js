@@ -1217,7 +1217,7 @@
   }
   /* ---------- 重复题去重面板 ---------- */
   function dedupHTML() {
-    if (!S.dup) S.dup = { includeNoun: false, keep: {} };
+    if (!S.dup) S.dup = { includeNoun: false, keep: {}, open: {} };
     const info = dupInfo(S.dup.includeNoun);
     if (!Object.keys(S.dup.keep).length) {
       info.groups.forEach(g => {   // 默认保留最早年份，同年取先出现的
@@ -1228,11 +1228,16 @@
     const shown = info.groups;
     const rows = shown.map((g, gi) => {
       const keep = S.dup.keep[g.key] || g.items[0].id;
+      const kept = g.items.find(q => q.id === keep) || g.items[0];
       const tags = g.items.map(q => `<button class="dupchip ${q.id === keep ? 'on' : ''}" data-act="dupKeep" data-key="${esc(g.key)}" data-id="${esc(q.id)}">${esc(q.y)}·${esc(q.ty)}${esc(q.num)}</button>`).join('');
-      return `<div class="card" style="margin-top:10px;padding:12px 14px">
-        <div class="muted" style="font-size:12px;line-height:1.6">${esc((g.items[0].stem || '').slice(0, 46))}${(g.items[0].stem || '').length > 46 ? '…' : ''}</div>
-        <div class="row wrap" style="margin-top:8px;gap:6px">${tags}</div>
-      </div>`;
+      const stem = g.items[0].stem || '';
+      return `<details class="dupgrp" ${S.dup.open[g.key] ? 'open' : ''}>
+        <summary data-act="dupGrp" data-key="${esc(g.key)}">
+          <span class="dg-stem">${esc(stem.slice(0, 46))}${stem.length > 46 ? '…' : ''}</span>
+          <span class="dg-meta">${g.items.length} 处 · 留 ${esc(kept.y)}${esc(kept.ty)}${esc(kept.num)}</span>
+        </summary>
+        <div class="dupchips">${tags}</div>
+      </details>`;
     }).join('');
     const extra = shown.reduce((n, g) => n + g.items.length - 1, 0);
     return `<h3>重复题去重</h3>
@@ -1245,10 +1250,12 @@
         <span class="k" id="dupCount">${shown.length} 组 · 将隐藏 ${extra} 条</span>
       </div>
       <div style="margin-top:8px">${rows || '<div class="muted">没有检测到重复题</div>'}</div>
-      <button class="btn block" style="margin-top:14px" data-act="dupApply">应用去重（隐藏 ${extra} 条）</button>
-      ${HIDDEN.size ? `<button class="btn ghost block" style="margin-top:8px" data-act="dupReset">恢复已隐藏的 ${HIDDEN.size} 条</button>` : ''}
-      <button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">关闭</button>
-      <div class="desc" style="margin-top:12px">组内默认留最早年份；点其它年份可改留哪一条。写入仓库 dedup.json，所有设备同步。</div>`;
+      <div class="dup-actions">
+        <button class="btn block" data-act="dupApply">应用去重（隐藏 ${extra} 条）</button>
+        ${HIDDEN.size ? `<button class="btn ghost block" style="margin-top:8px" data-act="dupReset">恢复已隐藏的 ${HIDDEN.size} 条</button>` : ''}
+        <button class="btn ghost block" style="margin-top:8px" data-act="closeSheet">关闭</button>
+        <div class="desc" style="margin-top:10px">组内默认留最早年份；点其它年份可改留哪一条。写入仓库 dedup.json，所有设备同步。</div>
+      </div>`;
   }
 
   /* ---------- 笔记（题下内嵌，默认展开） ---------- */
@@ -1844,6 +1851,7 @@
         }
         case 'dedupOpen': S.dup = null; openSheet(dedupHTML()); return;
         case 'dupNoun': S.dup.includeNoun = !S.dup.includeNoun; S.dup.keep = {}; openSheet(dedupHTML()); return;
+        case 'dupGrp': S.dup.open = S.dup.open || {}; S.dup.open[el.dataset.key] = !S.dup.open[el.dataset.key]; return;
         case 'dupKeep': {
           const k = el.dataset.key, id = el.dataset.id;
           S.dup.keep[k] = id;

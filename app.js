@@ -297,6 +297,20 @@
 
   /* ---------- record ---------- */
   function blankRec(u) { return { u, updated: 0, progress: {}, fav: [], favTs: {}, favDel: {}, sessions: [], mem: {}, brk: null }; }
+  function deckProgress() {
+    const ids = new Set(BANK.map(q => q.id));
+    const st = { done: 0, known: 0, vague: 0, forgot: 0, today: 0 };
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0, 0);
+    Object.entries(S.rec.progress || {}).forEach(([id, x]) => {
+      if (!ids.has(id)) return;
+      st.done++;
+      if (x.r === 'known') st.known++;
+      else if (x.r === 'vague') st.vague++;
+      else if (x.r === 'forgot') st.forgot++;
+      if (x.ts && new Date(x.ts) >= d0) st.today++;
+    });
+    return st;
+  }
   function loadRec(u) {
     let r = loadJSON(LS.rec(u), null);
     if (!r) {
@@ -604,7 +618,8 @@
     const scopeChips = scopes.map(([v, t]) => `<button class="chip ${f.scope === v ? 'on' : ''}" data-act="scope" data-v="${v}">${t}</button>`).join('');
     const cnt = buildQueue().length;
     const p = S.rec.progress;
-    const known = Object.values(p).filter(x => x.r === 'known').length;
+    const homeSt = deckProgress();
+    const known = homeSt.known;
     const sn = snapInfo();
     const snapCard = sn ? `<div class="card" style="border:1px solid var(--pri);background:linear-gradient(180deg,#f0fdfa,#fff)">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
@@ -617,11 +632,10 @@
         <button class="btn ghost" style="flex:1" data-act="dropSess">不继续</button>
       </div>
     </div>` : '';
-    const doneN = Object.keys(p).length;
-    const forgotN = Object.values(p).filter(x => x.r === 'forgot').length;
+    const doneN = homeSt.done;
+    const forgotN = homeSt.forgot;
     const pct = Math.round(doneN / BANK.length * 100);
-    const d0 = new Date(); d0.setHours(0, 0, 0, 0);
-    const todayN = Object.values(p).filter(x => x.ts && new Date(x.ts) >= d0).length;
+    const todayN = homeSt.today;
     const memoN = memoGroups().length;
     const tiles = [['fav', '收藏', '#b45309'], ['forgot', '忘记', '#c2410c'], ['vague', '模糊', '#b45309'], ['known', '熟悉', '#0f766e'], ['weak', '未掌握', '#5b636e']];
     return `
@@ -806,13 +820,13 @@
   }
   function weakHTML() {
     const p = S.rec.progress || {};
-    const done = Object.keys(p).length;
+    const weakSt = deckProgress();
+    const done = weakSt.done;
     if (!done) return `<div class="card" style="text-align:center;padding:26px 16px">
       <div style="font-size:15px;color:var(--tx2)">还没有答题记录</div>
       <div class="muted" style="margin:8px 0 16px">先刷几题，这里会按考点告诉你哪块最薄弱</div>
       <button class="btn block" data-act="toSetup">去刷题</button></div>`;
-    let forgot = 0, vague = 0, known = 0;
-    Object.values(p).forEach(x => { if (x.r === 'forgot') forgot++; else if (x.r === 'vague') vague++; else if (x.r === 'known') known++; });
+    let forgot = weakSt.forgot, vague = weakSt.vague, known = weakSt.known;
     const rate = Math.round(known / BANK.length * 100);
     const st = kpStats().filter(k => k.t).sort((a, b) => b.weak - a.weak);
     const top = st.filter(k => k.weak > 0).slice(0, 20);
@@ -946,14 +960,14 @@
   /* ----- logs ----- */
   function logsHTML() {
     const p = S.rec.progress, fav = S.rec.fav;
-    const cnt = { forgot: 0, vague: 0, known: 0 };
-    Object.values(p).forEach(x => { if (cnt[x.r] != null) cnt[x.r]++; });
+    const logSt = deckProgress();
+    const cnt = { forgot: logSt.forgot, vague: logSt.vague, known: logSt.known };
     const sessions = S.rec.sessions.slice().reverse();
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const todayN = sessions.filter(s => s.t >= today.getTime()).reduce((a, b) => a + (b.n || 0), 0);
     return `
     <div class="stat-grid">
-      <button class="stat" data-act="listOpen" data-v="done"><b>${Object.keys(p).length}</b><span>已练题 ›</span></button>
+      <button class="stat" data-act="listOpen" data-v="done"><b>${logSt.done}</b><span>已练题 ›</span></button>
       <button class="stat" data-act="listOpen" data-v="today"><b>${todayN}</b><span>今日 ›</span></button>
       <button class="stat" data-act="listOpen" data-v="fav"><b>${fav.length}</b><span>收藏 ›</span></button>
       <button class="stat" data-act="listOpen" data-v="known"><b style="color:var(--known)">${cnt.known}</b><span>熟悉 ›</span></button>
@@ -964,7 +978,7 @@
         <div class="muted" style="margin-top:3px"><button data-act="listOpen" data-v="forgot">忘记 ${cnt.forgot}</button> · <button data-act="listOpen" data-v="vague">模糊 ${cnt.vague}</button> · <button data-act="listOpen" data-v="known">熟悉 ${cnt.known}</button> ›</div></div>
         <button class="chip" data-act="syncNow">${S.token ? '立即同步' : '未配置同步'}</button>
       </div>
-      <div class="progress" style="margin-top:12px;height:6px;background:#f0f2f4"><i style="width:${Object.keys(p).length ? Math.round(cnt.known / Object.keys(p).length * 100) : 0}%;background:var(--pri)"></i></div>
+      <div class="progress" style="margin-top:12px;height:6px;background:#f0f2f4"><i style="width:${logSt.done ? Math.round(cnt.known / logSt.done * 100) : 0}%;background:var(--pri)"></i></div>
       <div class="muted" style="margin-top:6px">同步状态：${esc(S.sync.msg || '仅保存在本机')}</div>
     </div>
     <div class="section-label">刷题日志（${sessions.length}）</div>
@@ -976,6 +990,7 @@
   /* ----- me ----- */
   function meHTML() {
     const p = S.rec.progress;
+    const meSt = deckProgress();
     return `
     <div class="list">
       <div class="item" data-act="switchUser"><div><div>当前用户</div><div class="k" style="margin-top:3px">切换或新建日志用户</div></div><div>${esc(S.user || '未选择')} ›</div></div>
@@ -989,7 +1004,7 @@
     </div>
     <div class="card" style="margin-top:12px">
       <div class="h1" style="font-size:15px">数据概览</div>
-      <div class="muted" style="line-height:1.9">题库 ${BANK.length} 题 · 已练 ${Object.keys(p).length} 题 · 收藏 ${S.rec.fav.length} 题<br/>日志文件：logs/${esc(S.user || 'user')}.json<br/>版本：${esc(CUR_VER)}</div>
+      <div class="muted" style="line-height:1.9">题库 ${BANK.length} 题 · 已练 ${meSt.done} 题 · 收藏 ${S.rec.fav.length} 题<br/>日志文件：logs/${esc(S.user || 'user')}.json<br/>版本：${esc(CUR_VER)}</div>
     </div>
     <div class="muted" style="margin:14px 4px;line-height:1.7">题目与答案来自南航 877 历年真题整理，仅供本人复习使用。</div>`;
   }

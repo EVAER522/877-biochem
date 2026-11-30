@@ -603,8 +603,6 @@
     const scopes = [['all', '全部题'], ['weak', '未掌握'], ['forgot', '只刷忘记'], ['vague', '模糊待巩固'], ['fav', '我的收藏']];
     const scopeChips = scopes.map(([v, t]) => `<button class="chip ${f.scope === v ? 'on' : ''}" data-act="scope" data-v="${v}">${t}</button>`).join('');
     const cnt = buildQueue().length;
-    const cntTP = (tp, noNoun) => buildQueueWith(Object.assign({}, f, { tp, noNoun })).length;
-    const nSubj = cntTP('大题', false), nNoNoun = cntTP('', true);
     const p = S.rec.progress;
     const known = Object.values(p).filter(x => x.r === 'known').length;
     const sn = snapInfo();
@@ -652,18 +650,6 @@
         <div class="qt">搜题</div>
         <div class="qn">${BANK.length}<span>题</span></div>
         <div class="qn sub">题干 · 答案 · 考点</div>
-      </button>
-    </div>
-    <div class="quick">
-      <button class="qcard" data-act="quickTP" data-v="大题">
-        <div class="qt">只刷问答计算</div>
-        <div class="qn">${nSubj}<span>题</span></div>
-        <div class="qn sub">简答 · 论述 · 计算</div>
-      </button>
-      <button class="qcard" data-act="quickTP" data-v="noNoun">
-        <div class="qt">去掉名词解释</div>
-        <div class="qn">${nNoNoun}<span>题</span></div>
-        <div class="qn sub">选择 · 判断 · 填空 · 问答</div>
       </button>
     </div>
     ${snapCard}
@@ -1736,11 +1722,6 @@
         case 'fold': S.fold[v] = !S.fold[v]; render(); return;
         case 'tp': S.filter.tp = v; S.filter.noNoun = false; S.filter.chap = ''; S.filter.kp = ''; render(); return;
         case 'noNoun': S.filter.noNoun = !S.filter.noNoun; render(); return;
-        case 'quickTP': {
-          if (v === 'noNoun') { S.filter.tp = ''; S.filter.noNoun = true; }
-          else { S.filter.tp = v; S.filter.noNoun = false; }
-          startSession(); return;
-        }
         case 'chap': S.filter.chap = v; S.filter.kp = ''; render(); return;
         case 'kp': S.filter.kp = v; render(); return;
         case 'scope': S.filter.scope = v; render(); return;

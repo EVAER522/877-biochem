@@ -720,11 +720,11 @@
   ]
  },
  "2018-大4": {
-  "a": "A.3′……ATTCGCAGGCT……5′ 5′……TAAGCGTCCGA……3′ 。 B.转录方向为(一)链的3′—5′，(一)链为转录模板。 C.产物序列：5′……UAAGCGUCCGA……3′ 。 D.序列基本相同，只是U代替了T。",
+  "a": "A.3′……ATTCGCAGGCT……5′\n   5′……TAAGCGTCCGA……3′ 。 B.转录方向为(一)链的3′—5′，(一)链为转录模板。 C.产物序列：5′……UAAGCGUCCGA……3′ 。 D.序列基本相同，只是U代替了T。",
   "u": "董子昂",
-  "ts": 1796049846924,
+  "ts": 1796049868925,
   "pts": [
-   "A.3′……ATTCGCAGGCT……5′ 5′……TAAGCGTCCGA……3′ 。",
+   "A.3′……ATTCGCAGGCT……5′\n   5′……TAAGCGTCCGA……3′ 。",
    "B.转录方向为(一)链的3′—5′，(一)链为转录模板。",
    "C.产物序列：5′……UAAGCGUCCGA……3′ 。",
    "D.序列基本相同，只是U代替了T。"

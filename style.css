@@ -404,3 +404,14 @@ main{padding:12px 14px 8px}
 .ff-ans{margin:0;font-size:14.5px;line-height:1.85;color:var(--tx);white-space:pre-wrap}
 .ff-years{margin-top:16px;font-size:11px;color:var(--tx3)}
 .flash-rate{margin-top:12px;padding:0;justify-content:center}
+
+/* 闪卡进度列表 */
+.memo-index{margin-left:auto;white-space:nowrap;font:inherit;font-size:12px;color:var(--tx3);background:#f6f8fa;border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer}
+.memo-index .mi-arrow{font-size:11px;color:var(--pri);margin-left:4px}
+.mindex{margin-top:10px;max-height:52vh;overflow:auto;padding-bottom:8px}
+.mrow{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;text-align:left;font:inherit;color:var(--tx)}
+.mrow.cur{border-color:var(--pri);background:var(--pri-weak)}
+.mrow-no{flex:none;width:24px;font-size:12px;color:var(--tx3)}
+.mrow-main{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.mrow-term{font-size:14px;font-weight:600;line-height:1.4;word-break:break-word}
+.mrow-sub{font-size:11px;color:var(--tx3)}

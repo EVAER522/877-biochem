@@ -1099,6 +1099,7 @@
     });
   }
   function cleanMemoAns(a) { return String(a || '').split('｜考点')[0].trim(); }
+  function memoStep(d) { const q = memoQueue(); if (q.length) { S.mi = (S.mi + d + q.length) % q.length; S.mflip = false; render(); } }
   function memHTML() {
     const q = memoQueue(); const ms = memStat();
     const i = q.length ? Math.min(Math.max(S.mi || 0, 0), q.length - 1) : 0;
@@ -1122,7 +1123,7 @@
     return `<div class="backrow">
       <button class="backbtn" data-act="back">${backLabel()}</button>
       <span class="bk-sub">点击卡片翻面 · 标记后继续下一张</span>
-      <span class="muted" style="margin-left:auto;font-size:12px;white-space:nowrap">${q.length ? i + 1 + ' / ' + q.length : ''}</span>
+      <button class="memo-index" data-act="memoIndex">${q.length ? i + 1 + ' / ' + q.length : ''} <span class="mi-arrow">列表</span></button>
     </div>
     <div class="sortstat"><i class="agdot known"></i>熟悉 ${ms.st.known} <i class="agdot vague"></i>模糊 ${ms.st.vague} <i class="agdot forgot"></i>忘记 ${ms.st.forgot} <i class="agdot"></i>未标 ${ms.st.none}</div>
     <div class="row wrap" style="margin:0 0 12px">
@@ -1141,6 +1142,26 @@
       <button class="btn" style="flex:1" data-act="memoFlip">翻面</button>
       <button class="btn ghost" style="flex:1" data-act="memoNext">下一张</button>
     </div>` : `<div class="muted" style="padding:30px 4px;text-align:center">这一组没有词条</div>`}`;
+  }
+
+  function memoIndexHTML() {
+    const q = memoQueue();
+    const i = q.length ? Math.min(Math.max(S.mi || 0, 0), q.length - 1) : 0;
+    const rows = q.map((g, idx) => {
+      const r = S.mem[g.key] && S.mem[g.key].r;
+      return `<button class="mrow ${idx === i ? 'cur' : ''} ${r || ''}" data-act="memoGoto" data-i="${idx}">
+        <span class="mrow-no">${idx + 1}</span>
+        <span class="mrow-main">
+          <span class="mrow-term">${esc(g.zh)}${g.en ? `<span class="ff-en">${esc(g.en)}</span>` : ''}</span>
+          <span class="mrow-sub">${esc(g.chname || '')} · ${esc(g.kp || '')} · ${g.items.length} 次</span>
+        </span>
+        ${r ? `<span class="qst ${r}">${RATE_TXT[r]}</span>` : ''}
+      </button>`;
+    }).join('');
+    openSheet(`<h3>名词列表 · ${q.length}</h3>
+      <div class="desc">点击词条回到对应闪卡；当前位置已高亮。</div>
+      <div class="mindex">${rows || '<div class="muted" style="padding:20px 4px">这一组没有词条</div>'}</div>`);
+    const cur = document.querySelector('.mrow.cur'); if (cur) cur.scrollIntoView({ block: 'center' });
   }
 
   function statusSheet() {
@@ -1694,12 +1715,14 @@
   }
 
   /* ---------- events ---------- */
+  let touchX = 0, touchY = 0, touchCard = null, touchSwiped = false;
   document.addEventListener('input', e => {
     const t = e.target;
     if (t && t.id === 'noteInline') { const q = S.queue[S.idx]; if (q) setNoteDraft(q.id, t.value); }
   }, true);
 
   document.addEventListener('click', async e => {
+    if (touchSwiped) { touchSwiped = false; return; }
     const el = e.target.closest('[data-act]');
     if (el) {
       const act = el.dataset.act, v = el.dataset.v, i = el.dataset.i, r = el.dataset.r;
@@ -1719,8 +1742,10 @@
         case 'searchSheet': searchSheet(); return;
         case 'memo': pushPlace(currentPlace()); S.view = 'memo'; S.tab = 'quiz'; S.mi = 0; S.mflip = false; render(); return;
         case 'memoFlip': S.mflip = !S.mflip; render(); return;
-        case 'memoPrev': { const q = memoQueue(); if (q.length) { S.mi = (S.mi - 1 + q.length) % q.length; S.mflip = false; render(); } return; }
-        case 'memoNext': { const q = memoQueue(); if (q.length) { S.mi = (S.mi + 1) % q.length; S.mflip = false; render(); } return; }
+        case 'memoIndex': memoIndexHTML(); return;
+        case 'memoGoto': closeSheet(); S.mi = parseInt(i, 10) || 0; S.mflip = false; render(); return;
+        case 'memoPrev': memoStep(-1); return;
+        case 'memoNext': memoStep(1); return;
         case 'memFilter': S.mf = v; S.mi = 0; S.mflip = false; render(); return;
         case 'memoRate': {
           const g = memoGroups()[v]; if (!g) return;
@@ -1911,6 +1936,21 @@
       }
     }
   });
+  document.addEventListener('touchstart', e => {
+    const card = e.target.closest && e.target.closest('.flash-card');
+    if (card) { touchCard = card; touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; touchSwiped = false; }
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!touchCard) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      touchSwiped = true;
+      if (dx < 0) memoStep(1); else memoStep(-1);
+    }
+    touchCard = null;
+  }, { passive: false });
+
   document.addEventListener('change', e => {
     if (e.target && e.target.id === 'impFile') {
       const f = e.target.files[0]; if (!f) return;

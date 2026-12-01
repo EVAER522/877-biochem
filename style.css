@@ -387,3 +387,20 @@ main{padding:12px 14px 8px}
 .dupchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 13px 12px}
 .dup-actions{position:sticky;bottom:0;background:#fff;padding:12px 0 0;margin-top:14px;border-top:1px solid var(--line)}
 .dup-actions .desc{margin-bottom:0}
+
+/* 名词闪卡 */
+.flash{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.flash.r-forgot{border-left:4px solid #f0743a}
+.flash.r-vague{border-left:4px solid #f0a020}
+.flash.r-known{border-left:4px solid var(--pri)}
+.flash-card{min-height:300px;padding:24px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.fface{width:100%}
+.ff-tag{font-size:11px;color:var(--tx3);letter-spacing:.12em;margin-bottom:14px}
+.ff-term{font-size:22px;font-weight:700;color:var(--tx);line-height:1.5;word-break:break-word}
+.ff-en{display:block;font-size:13px;font-weight:400;color:var(--tx3);margin-top:6px}
+.ff-sub{font-size:12px;color:var(--tx3);margin-top:14px}
+.ff-hint{font-size:11px;color:var(--pri);margin-top:22px}
+.fback{text-align:left}
+.ff-ans{margin:0;font-size:14.5px;line-height:1.85;color:var(--tx);white-space:pre-wrap}
+.ff-years{margin-top:16px;font-size:11px;color:var(--tx3)}
+.flash-rate{margin-top:12px;padding:0;justify-content:center}

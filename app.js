@@ -20,7 +20,7 @@
   const S = {
     user: '', rec: { u: '', updated: 0, progress: {}, fav: [], sessions: [] }, tab: 'quiz', view: 'setup',
     filter: { tp: '', chap: '', kp: '', scope: 'all', order: 'seq', noNoun: false },
-    fold: { tp: true, chap: true, kp: true }, mo: {}, mo2: {}, mw: '', mem: {}, mf: 'all',
+    fold: { tp: true, chap: true, kp: true }, mem: {}, mf: 'all', mi: 0, mflip: false,
     queue: [], idx: 0, phase: 'ask', revealed: {}, picked: null,
     session: null, token: '', repo: 'EVAER522/877-biochem', branch: 'main',
     auto: true, snap: null, sw: '', custom: '', listKind: 'fav', syncAt: 0, syncErr: '', sync: { state: 'idle', msg: '' }, _syncTimer: null, _syncing: false
@@ -1087,92 +1087,62 @@
     const rated = rows.filter(x => x.score !== null).sort((a, b) => b.score - a.score || b.ts - a.ts);
     return { rows, st, rated };
   }
-  function memCard(g) {
-    const open = !!S.mo[g.key], open2 = !!S.mo2[g.key];
-    const mr = (S.mem[g.key] && S.mem[g.key].r) || '';
-    const ansMain = g.ansVars[0] || '';
-    const others = g.ansVars.slice(1);
-    return `<div class="mcard ${open ? 'open' : ''} ${mr ? 'r-' + mr : ''}">
-      <button class="mhead" data-act="memoOpen" data-v="${g.idx}">
-        <div style="min-width:0">
-          <div class="mterm">${esc(g.zh)}${g.en ? `<span class="men">${esc(g.en)}</span>` : ''}<span class="mcnt">${g.items.length} 次</span></div>
-          <div class="msub">${esc(g.chname || '')} · ${esc(g.kp || '')} · ${g.years.join(' / ')}</div>
-        </div>
-        <i class="caret ${open ? 'open' : ''}">▾</i>
-      </button>
-      <div class="mrate">
-        <span class="mrlab">熟练度</span>
-        ${['forgot', 'vague', 'known'].map(k => `<button class="mbtn ${mr === k ? 'on ' + k : ''}" data-act="memoRate" data-v="${g.idx}" data-r="${k}">${RATE_TXT[k]}</button>`).join('')}
-        ${mr ? '<span class="mrtime">' + new Date(S.mem[g.key].ts).toLocaleDateString('zh-CN') + '</span>' : '<span class="mrtime">未标记</span>'}
-      </div>
-      ${open ? `<div class="mans"><div class="mstrike">答案</div><p>${esc(ansMain)}</p>
-        ${others.map(o => `<p class="mvar">另有表述：${esc(o)}</p>`).join('')}</div>` : ''}
-      ${open ? `<button class="mhead2" data-act="memoOpen2" data-v="${g.idx}">
-        <span>历年原题（${g.items.length}）</span><i class="caret ${open2 ? 'open' : ''}">▾</i></button>
-        ${open2 ? `<div class="mdetail">${g.items.map(q => `<div class="mrow">
-          <div class="mrowtop"><span class="badge">${esc(q.y)} 年 · 名词${esc(q.num)}</span><span class="muted">${esc(q.kp)}</span></div>
-          <div class="mstem">${esc(cleanTerm(q.stem))}</div>
-          <div class="mraw">${esc(q.ans)}</div></div>`).join('')}</div>` : ''}` : ''}
-    </div>`;
-  }
-  function memListHTML() {
-    const gs = memoGroups(); const kw = (S.mw || '').trim().toLowerCase();
-    let list = kw ? gs.filter(g => (g.zh + ' ' + g.en + ' ' + g.ansVars.join(' ')).toLowerCase().indexOf(kw) >= 0) : gs;
+  function memoQueue() {
+    const gs = memoGroups();
     const mf = S.mf || 'all';
-    if (mf !== 'all') list = list.filter(g => {
+    return gs.filter(g => {
       const r = S.mem[g.key] && S.mem[g.key].r;
       if (mf === 'weak') return r === 'forgot' || r === 'vague';
       if (mf === 'none') return !r;
       if (mf === 'known') return r === 'known';
       return true;
     });
-    const by = S.msort || 'default';
-    if (by !== 'default') {
-      const dir = S.mdir === 1 ? 1 : -1;
-      const base = new Map(gs.map((g, i) => [g.key, i]));
-      const prof = g => { const r = S.mem[g.key] && S.mem[g.key].r; return r === 'known' ? 2 : r === 'vague' ? 1 : r === 'forgot' ? 0 : null; };
-      list = list.slice().sort((a, b) => {
-        let x, y;
-        if (by === 'freq') { x = a.items.length; y = b.items.length; }
-        else {
-          const pa = prof(a), pb = prof(b);
-          if (pa === null && pb !== null) return 1;      // 未标记恒定垫底
-          if (pb === null && pa !== null) return -1;
-          x = pa === null ? 0 : pa; y = pb === null ? 0 : pb;
-        }
-        return (x - y) * dir || (b.items.length - a.items.length) || (base.get(a.key) - base.get(b.key));
-      });
-    }
-    if (!list.length) return `<div class="muted" style="padding:20px 4px;text-align:center">没有匹配的词条</div>`;
-    return list.map(memCard).join('');
   }
+  function cleanMemoAns(a) { return String(a || '').split('｜考点')[0].trim(); }
   function memHTML() {
-    const gs = memoGroups(); const ms = memStat();
-    return `<div class="backrow"><button class="backbtn" data-act="back">${backLabel()}</button>
-      <span class="bk-sub">点开看答案 · 可标熟练度</span>
-      <button class="backbtn" style="margin-left:auto;white-space:nowrap" data-act="memoToggleAll">${Object.keys(S.mo).length ? '全部收起' : '全部展开'}</button></div>
-      <div class="card">
-        <div class="row" style="justify-content:space-between;align-items:flex-start">
-          <div class="h1" style="margin:0">${gs.length} 个词条</div>
-        </div>
-        <div class="searchwrap" style="margin-top:10px">
-          <input id="mq" class="search" type="search" placeholder="搜词条名或答案，如 信号肽 / 操纵子" value="${esc(S.mw)}"/>
-          ${S.mw ? '<button class="sclr" data-act="memoClear">×</button>' : ''}
-        </div>
-      </div>
-      <div class="sortbar">
-        <span class="slab">排序</span>
-        ${[['default', '默认'], ['freq', '考频'], ['prof', '熟练度']].map(([k, t]) =>
-        `<button class="chip sm ${(S.msort || 'default') === k ? 'on' : ''}" data-act="memSort" data-v="${k}">${t}</button>`).join('')}
-        <button class="dirbtn" data-act="memDir" title="切换升降序">${S.mdir === 1 ? '↑' : '↓'}</button>
-      </div>
-      <div class="sortstat"><i class="agdot known"></i>熟悉 ${ms.st.known} <i class="agdot vague"></i>模糊 ${ms.st.vague} <i class="agdot forgot"></i>忘记 ${ms.st.forgot} <i class="agdot"></i>未标 ${ms.st.none}</div>
-      <div class="row wrap" style="margin:0 0 10px">
-        ${[['all', '全部 ' + gs.length], ['weak', '薄弱 ' + (ms.st.forgot + ms.st.vague)], ['none', '未标 ' + ms.st.none], ['known', '熟悉 ' + ms.st.known]].map(([k, t]) =>
-        `<button class="chip ${S.mf === k ? 'on' : ''}" data-act="memFilter" data-v="${k}">${t}</button>`).join('')}
-      </div>
-      <div id="mlist">${memListHTML()}</div>`;
+    const q = memoQueue(); const ms = memStat();
+    const i = q.length ? Math.min(Math.max(S.mi || 0, 0), q.length - 1) : 0;
+    const g = q[i];
+    const mr = g && (S.mem[g.key] && S.mem[g.key].r) || '';
+    const ansMain = g ? cleanMemoAns(g.ansVars[0] || '') : '';
+    const others = g ? g.ansVars.slice(1).map(cleanMemoAns).filter(Boolean) : [];
+    const front = g ? `<div class="fface ffront">
+      <div class="ff-tag">词条</div>
+      <div class="ff-term">${esc(g.zh)}${g.en ? `<span class="ff-en">${esc(g.en)}</span>` : ''}</div>
+      <div class="ff-sub">${esc(g.chname || '')} · ${esc(g.kp || '')} · ${g.items.length} 次</div>
+      <div class="ff-hint">点击卡片查看释义</div>
+    </div>` : '';
+    const back = g ? `<div class="fface fback">
+      <div class="ff-tag">释义</div>
+      <p class="ff-ans">${esc(ansMain)}</p>
+      ${others.map(o => `<p class="mvar">另有表述：${esc(o)}</p>`).join('')}
+      <div class="ff-years">考过：${g.years.join(' / ')}</div>
+      <div class="ff-hint">点击卡片返回词条</div>
+    </div>` : '';
+    return `<div class="backrow">
+      <button class="backbtn" data-act="back">${backLabel()}</button>
+      <span class="bk-sub">点击卡片翻面 · 标记后继续下一张</span>
+      <span class="muted" style="margin-left:auto;font-size:12px;white-space:nowrap">${q.length ? i + 1 + ' / ' + q.length : ''}</span>
+    </div>
+    <div class="sortstat"><i class="agdot known"></i>熟悉 ${ms.st.known} <i class="agdot vague"></i>模糊 ${ms.st.vague} <i class="agdot forgot"></i>忘记 ${ms.st.forgot} <i class="agdot"></i>未标 ${ms.st.none}</div>
+    <div class="row wrap" style="margin:0 0 12px">
+      ${[['all', '全部 ' + memoGroups().length], ['weak', '薄弱 ' + (ms.st.forgot + ms.st.vague)], ['none', '未标 ' + ms.st.none], ['known', '熟悉 ' + ms.st.known]].map(([k, t]) =>
+      `<button class="chip ${S.mf === k ? 'on' : ''}" data-act="memFilter" data-v="${k}">${t}</button>`).join('')}
+    </div>
+    ${g ? `<div class="flash ${mr ? 'r-' + mr : ''}">
+      <div class="flash-card" data-act="memoFlip">${S.mflip ? back : front}</div>
+    </div>
+    <div class="mrate flash-rate">
+      <span class="mrlab">记得程度</span>
+      ${['forgot', 'vague', 'known'].map(k => `<button class="mbtn ${mr === k ? 'on ' + k : ''}" data-act="memoRate" data-v="${g.idx}" data-r="${k}">${RATE_TXT[k]}</button>`).join('')}
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost" style="flex:1" data-act="memoPrev">上一张</button>
+      <button class="btn" style="flex:1" data-act="memoFlip">翻面</button>
+      <button class="btn ghost" style="flex:1" data-act="memoNext">下一张</button>
+    </div>` : `<div class="muted" style="padding:30px 4px;text-align:center">这一组没有词条</div>`}`;
   }
+
   function statusSheet() {
     const st = S.sync || { state: 'idle', msg: '' };
     const dot = st.state === 'ok' ? 'ok' : st.state === 'off' ? 'off' : 'warn';
@@ -1747,20 +1717,17 @@
         case 'refresh': if (el) el.classList.add('busy'); refreshAll(); return;
         case 'home': NAV = []; S.view = 'setup'; S.tab = 'quiz'; render(); return;
         case 'searchSheet': searchSheet(); return;
-        case 'memo': pushPlace(currentPlace()); S.view = 'memo'; S.tab = 'quiz'; render(); return;
-        case 'memoOpen': { const g = memoGroups()[v]; if (!g) return; S.mo[g.key] = !S.mo[g.key]; render(); return; }
-        case 'memFilter': S.mf = v; render(); return;
-        case 'memSort': S.msort = v; render(); return;
-        case 'memDir': S.mdir = S.mdir === 1 ? -1 : 1; render(); return;
+        case 'memo': pushPlace(currentPlace()); S.view = 'memo'; S.tab = 'quiz'; S.mi = 0; S.mflip = false; render(); return;
+        case 'memoFlip': S.mflip = !S.mflip; render(); return;
+        case 'memoPrev': { const q = memoQueue(); if (q.length) { S.mi = (S.mi - 1 + q.length) % q.length; S.mflip = false; render(); } return; }
+        case 'memoNext': { const q = memoQueue(); if (q.length) { S.mi = (S.mi + 1) % q.length; S.mflip = false; render(); } return; }
+        case 'memFilter': S.mf = v; S.mi = 0; S.mflip = false; render(); return;
         case 'memoRate': {
           const g = memoGroups()[v]; if (!g) return;
           const cur = S.mem[g.key];
           S.mem[g.key] = (cur && cur.r === r) ? { r: '', ts: Date.now() } : { r, ts: Date.now() };
           saveMem(); render(); return;
         }
-        case 'memoOpen2': { const g = memoGroups()[v]; if (!g) return; S.mo2[g.key] = !S.mo2[g.key]; render(); return; }
-        case 'memoClear': S.mw = ''; render(); return;
-        case 'memoToggleAll': { const gs = memoGroups(); if (Object.keys(S.mo).length) { S.mo = {}; S.mo2 = {}; } else { gs.forEach(g => S.mo[g.key] = true); } render(); return; }
         case 'cardSheet': cardSheet(); return;
         case 'closeSheet': closeSheet(); return;
         case 'goto': { const gi = parseInt(i === undefined ? v : i, 10); if (!isNaN(gi)) jumpTo(gi); closeSheet(); return; }
@@ -1960,11 +1927,6 @@
     }
   });
   document.addEventListener('input', e => {
-    if (e.target && e.target.id === 'mq') {
-      S.mw = e.target.value;
-      const box2 = $('mlist'); if (box2) box2.innerHTML = memListHTML();
-      return;
-    }
     if (e.target && e.target.id === 'sq') {
       S.sw = e.target.value;
       const box = $('sres'); if (box) box.innerHTML = searchHTML();

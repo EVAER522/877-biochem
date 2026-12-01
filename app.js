@@ -20,7 +20,7 @@
   const S = {
     user: '', rec: { u: '', updated: 0, progress: {}, fav: [], sessions: [] }, tab: 'quiz', view: 'setup',
     filter: { tp: '', chap: '', kp: '', scope: 'all', order: 'seq', noNoun: false },
-    fold: { tp: true, chap: true, kp: true }, mem: {}, mf: 'all', mi: 0, mflip: false,
+    fold: { tp: true, chap: true, kp: true }, mem: {}, mf: 'all', mi: 0, mflip: false, memoDir: 'next',
     queue: [], idx: 0, phase: 'ask', revealed: {}, picked: null,
     session: null, token: '', repo: 'EVAER522/877-biochem', branch: 'main',
     auto: true, snap: null, sw: '', custom: '', listKind: 'fav', syncAt: 0, syncErr: '', sync: { state: 'idle', msg: '' }, _syncTimer: null, _syncing: false
@@ -1099,7 +1099,7 @@
     });
   }
   function cleanMemoAns(a) { return String(a || '').split('｜考点')[0].trim(); }
-  function memoStep(d) { const q = memoQueue(); if (q.length) { S.mi = (S.mi + d + q.length) % q.length; S.mflip = false; render(); } }
+  function memoStep(d) { const q = memoQueue(); if (q.length) { S.mi = (S.mi + d + q.length) % q.length; S.mflip = false; S.memoDir = d > 0 ? 'next' : 'prev'; render(); } }
   function memHTML() {
     const q = memoQueue(); const ms = memStat();
     const i = q.length ? Math.min(Math.max(S.mi || 0, 0), q.length - 1) : 0;
@@ -1120,28 +1120,25 @@
       <div class="ff-years">考过：${g.years.join(' / ')}</div>
       <div class="ff-hint">点击卡片返回词条</div>
     </div>` : '';
-    return `<div class="backrow">
+    return `<div class="memo-view">
+    <div class="backrow">
       <button class="backbtn" data-act="back">${backLabel()}</button>
-      <span class="bk-sub">点击卡片翻面 · 标记后继续下一张</span>
+      <span class="bk-sub">点击翻面 · 左右滑动切换</span>
       <button class="memo-index" data-act="memoIndex">${q.length ? i + 1 + ' / ' + q.length : ''} <span class="mi-arrow">列表</span></button>
     </div>
     <div class="sortstat"><i class="agdot known"></i>熟悉 ${ms.st.known} <i class="agdot vague"></i>模糊 ${ms.st.vague} <i class="agdot forgot"></i>忘记 ${ms.st.forgot} <i class="agdot"></i>未标 ${ms.st.none}</div>
-    <div class="row wrap" style="margin:0 0 12px">
+    <div class="row wrap" style="margin:0">
       ${[['all', '全部 ' + memoGroups().length], ['weak', '薄弱 ' + (ms.st.forgot + ms.st.vague)], ['none', '未标 ' + ms.st.none], ['known', '熟悉 ' + ms.st.known]].map(([k, t]) =>
       `<button class="chip ${S.mf === k ? 'on' : ''}" data-act="memFilter" data-v="${k}">${t}</button>`).join('')}
     </div>
     ${g ? `<div class="flash ${mr ? 'r-' + mr : ''}">
-      <div class="flash-card" data-act="memoFlip">${S.mflip ? back : front}</div>
+      <div class="flash-card anim-${S.memoDir || 'next'}" data-act="memoFlip">${S.mflip ? back : front}</div>
     </div>
     <div class="mrate flash-rate">
       <span class="mrlab">记得程度</span>
       ${['forgot', 'vague', 'known'].map(k => `<button class="mbtn ${mr === k ? 'on ' + k : ''}" data-act="memoRate" data-v="${g.idx}" data-r="${k}">${RATE_TXT[k]}</button>`).join('')}
-    </div>
-    <div class="row" style="gap:8px;margin-top:12px">
-      <button class="btn ghost" style="flex:1" data-act="memoPrev">上一张</button>
-      <button class="btn" style="flex:1" data-act="memoFlip">翻面</button>
-      <button class="btn ghost" style="flex:1" data-act="memoNext">下一张</button>
-    </div>` : `<div class="muted" style="padding:30px 4px;text-align:center">这一组没有词条</div>`}`;
+    </div>` : `<div class="muted" style="padding:30px 4px;text-align:center">这一组没有词条</div>`}
+    </div>`;
   }
 
   function memoIndexHTML() {
@@ -1740,7 +1737,7 @@
         case 'refresh': if (el) el.classList.add('busy'); refreshAll(); return;
         case 'home': NAV = []; S.view = 'setup'; S.tab = 'quiz'; render(); return;
         case 'searchSheet': searchSheet(); return;
-        case 'memo': pushPlace(currentPlace()); S.view = 'memo'; S.tab = 'quiz'; S.mi = 0; S.mflip = false; render(); return;
+        case 'memo': pushPlace(currentPlace()); S.view = 'memo'; S.tab = 'quiz'; S.mi = 0; S.mflip = false; S.memoDir = 'next'; render(); return;
         case 'memoFlip': S.mflip = !S.mflip; render(); return;
         case 'memoIndex': memoIndexHTML(); return;
         case 'memoGoto': closeSheet(); S.mi = parseInt(i, 10) || 0; S.mflip = false; render(); return;

@@ -210,7 +210,7 @@ main{padding:12px 14px 8px}
 .mans{padding:0 14px 12px;border-top:1px dashed var(--line);margin-top:0}
 .mstrike{font-size:11px;color:var(--tx3);margin:10px 0 6px}
 .mans p{margin:0;font-size:14px;line-height:1.75;color:var(--tx);white-space:pre-wrap}
-.mvar{margin-top:8px !important;font-size:12.5px !important;color:var(--tx3) !important}
+.mvar{margin-top:10px !important;font-size:14.5px !important;color:var(--tx3) !important}
 .mhead2{display:flex;align-items:center;justify-content:space-between;width:100%;background:#fafbfc;border:0;border-top:1px solid var(--line);
   padding:10px 14px;font:inherit;font-size:12px;color:var(--tx2)}
 .mdetail{padding:4px 14px 12px;background:#fafbfc}
@@ -389,21 +389,27 @@ main{padding:12px 14px 8px}
 .dup-actions .desc{margin-bottom:0}
 
 /* 名词闪卡 */
-.flash{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.memo-view{display:flex;flex-direction:column;gap:12px;min-height:calc(100vh - 145px)}
+.flash{flex:1;display:flex;min-height:260px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
 .flash.r-forgot{border-left:4px solid #f0743a}
 .flash.r-vague{border-left:4px solid #f0a020}
 .flash.r-known{border-left:4px solid var(--pri)}
-.flash-card{min-height:300px;padding:24px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.flash-card{flex:1;width:100%;min-height:0;overflow-y:auto;padding:28px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 .fface{width:100%}
-.ff-tag{font-size:11px;color:var(--tx3);letter-spacing:.12em;margin-bottom:14px}
-.ff-term{font-size:22px;font-weight:700;color:var(--tx);line-height:1.5;word-break:break-word}
-.ff-en{display:block;font-size:13px;font-weight:400;color:var(--tx3);margin-top:6px}
-.ff-sub{font-size:12px;color:var(--tx3);margin-top:14px}
-.ff-hint{font-size:11px;color:var(--pri);margin-top:22px}
-.fback{text-align:left}
-.ff-ans{margin:0;font-size:14.5px;line-height:1.85;color:var(--tx);white-space:pre-wrap}
-.ff-years{margin-top:16px;font-size:11px;color:var(--tx3)}
-.flash-rate{margin-top:12px;padding:0;justify-content:center}
+.ff-tag{font-size:12px;color:var(--tx3);letter-spacing:.12em;margin-bottom:16px}
+.ff-term{font-size:30px;font-weight:700;color:var(--tx);line-height:1.45;word-break:break-word}
+.ff-en{display:block;font-size:17px;font-weight:400;color:var(--tx3);margin-top:8px}
+.ff-sub{font-size:14px;color:var(--tx3);margin-top:16px}
+.ff-hint{font-size:12px;color:var(--pri);margin-top:24px}
+.fback{text-align:left;justify-content:flex-start}
+.ff-ans{margin:0;font-size:19px;line-height:1.8;color:var(--tx);white-space:pre-wrap}
+.ff-years{margin-top:18px;font-size:13px;color:var(--tx3)}
+.flash-rate{margin-top:0;padding:0;justify-content:center;gap:10px}
+.flash-rate .mbtn{font-size:13px;padding:8px 15px}
+.anim-next{animation:memoInNext .28s ease}
+.anim-prev{animation:memoInPrev .28s ease}
+@keyframes memoInNext{from{opacity:.25;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes memoInPrev{from{opacity:.25;transform:translateX(-30px)}to{opacity:1;transform:none}}
 
 /* 闪卡进度列表 */
 .memo-index{margin-left:auto;white-space:nowrap;font:inherit;font-size:12px;color:var(--tx3);background:#f6f8fa;border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer}

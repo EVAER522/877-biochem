@@ -20,7 +20,7 @@
   const S = {
     user: '', rec: { u: '', updated: 0, progress: {}, fav: [], sessions: [] }, tab: 'quiz', view: 'setup',
     filter: { tp: '', chap: '', kp: '', scope: 'all', order: 'seq', noNoun: false },
-    fold: { tp: true, chap: true, kp: true }, mem: {}, mf: 'all', mi: 0, mflip: false, memoDir: 'next',
+    fold: { tp: true, chap: true, kp: true }, mem: {}, mf: 'all', mi: 0, mflip: false, memoDir: 'next', memoAnim: 'slide',
     queue: [], idx: 0, phase: 'ask', revealed: {}, picked: null,
     session: null, token: '', repo: 'EVAER522/877-biochem', branch: 'main',
     auto: true, snap: null, sw: '', custom: '', listKind: 'fav', syncAt: 0, syncErr: '', sync: { state: 'idle', msg: '' }, _syncTimer: null, _syncing: false
@@ -1101,7 +1101,7 @@
     });
   }
   function cleanMemoAns(a) { return String(a || '').split('｜考点')[0].trim(); }
-  function memoStep(d) { const q = memoQueue(); if (q.length) { S.mi = (S.mi + d + q.length) % q.length; S.mflip = false; S.memoDir = d > 0 ? 'next' : 'prev'; render(); } }
+  function memoStep(d) { const q = memoQueue(); if (q.length) { S.mi = (S.mi + d + q.length) % q.length; S.mflip = false; S.memoDir = d > 0 ? 'next' : 'prev'; S.memoAnim = 'slide'; render(); } }
   function fitMemoLayout() {
     const mv = document.querySelector('.memo-view');
     if (!mv) return;
@@ -1119,39 +1119,44 @@
   function fitMemoCard() {
     const card = document.querySelector('.memo-view .flash-card');
     if (!card) return;
-    const face = card.querySelector('.fface');
-    if (!face) return;
+    const faces = Array.from(card.querySelectorAll('.fface'));
+    if (!faces.length) return;
     card.classList.remove('is-tight', 'is-overflow');
-    const ans = card.querySelector('.ff-ans');
-    const mvar = card.querySelector('.mvar');
-    if (ans) {
-      let fs = 19;
-      ans.style.fontSize = '';
-      ans.style.lineHeight = '';
-      if (mvar) mvar.style.fontSize = '';
-      const ansFits = () => ans.scrollHeight <= ans.clientHeight + 2 && face.scrollHeight <= face.clientHeight + 2;
-      while (true) {
-        ans.style.fontSize = fs.toFixed(1) + 'px';
-        ans.style.lineHeight = fs >= 17 ? '1.8' : '1.62';
-        if (mvar) mvar.style.fontSize = Math.max(12, fs - 4.5).toFixed(1) + 'px';
-        if (ansFits() || fs <= 12.5) break;
-        fs = Math.max(12.5, fs - 0.5);
+    let tight = false, over = false;
+    faces.forEach(face => {
+      const ans = face.querySelector('.ff-ans');
+      const mvar = face.querySelector('.mvar');
+      if (ans) {
+        let fs = 19;
+        ans.style.fontSize = '';
+        ans.style.lineHeight = '';
+        if (mvar) mvar.style.fontSize = '';
+        const ansFits = () => ans.scrollHeight <= ans.clientHeight + 2 && face.scrollHeight <= face.clientHeight + 2;
+        while (true) {
+          ans.style.fontSize = fs.toFixed(1) + 'px';
+          ans.style.lineHeight = fs >= 17 ? '1.8' : '1.62';
+          if (mvar) mvar.style.fontSize = Math.max(12, fs - 4.5).toFixed(1) + 'px';
+          if (ansFits() || fs <= 12.5) break;
+          fs = Math.max(12.5, fs - 0.5);
+        }
+        if (fs < 18) tight = true;
+        if (!ansFits()) over = true;
+        return;
       }
-      if (fs < 18) card.classList.add('is-tight');
-      if (!ansFits()) card.classList.add('is-overflow');
-      return;
-    }
-    const term = card.querySelector('.ff-term');
-    if (term) {
-      let fs = 30;
-      term.style.fontSize = '';
-      const maxH = face.clientHeight;
-      while (fs > 22) {
-        term.style.fontSize = fs.toFixed(1) + 'px';
-        if (face.scrollHeight <= maxH + 1) break;
-        fs -= 1;
+      const term = face.querySelector('.ff-term');
+      if (term) {
+        let fs = 30;
+        term.style.fontSize = '';
+        const maxH = face.clientHeight;
+        while (fs > 22) {
+          term.style.fontSize = fs.toFixed(1) + 'px';
+          if (face.scrollHeight <= maxH + 1) break;
+          fs -= 1;
+        }
       }
-    }
+    });
+    if (tight) card.classList.add('is-tight');
+    if (over) card.classList.add('is-overflow');
   }
   function fitMemoView() { fitMemoLayout(); requestAnimationFrame(fitMemoCard); }
   function memHTML() {
@@ -1188,7 +1193,10 @@
       `<button class="chip ${S.mf === k ? 'on' : ''}" data-act="memFilter" data-v="${k}">${t}</button>`).join('')}
     </div>
     ${g ? `<div class="flash ${mr ? 'r-' + mr : ''}">
-      <div class="flash-card anim-${S.memoDir || 'next'}" data-act="memoFlip">${S.mflip ? back : front}</div>
+      <div class="flash-card ${S.mflip ? 'is-flipped' : ''} ${S.memoAnim === 'slide' ? `anim-${S.memoDir || 'next'}` : ''}" data-act="memoFlip">
+        <div class="memo-face memo-front">${front}</div>
+        <div class="memo-face memo-back">${back}</div>
+      </div>
     </div>
     <div class="mrate flash-rate">
       <span class="mrlab">记得程度</span>
@@ -1793,17 +1801,27 @@
         case 'refresh': if (el) el.classList.add('busy'); refreshAll(); return;
         case 'home': NAV = []; S.view = 'setup'; S.tab = 'quiz'; render(); return;
         case 'searchSheet': searchSheet(); return;
-        case 'memo': pushPlace(currentPlace()); S.view = 'memo'; S.tab = 'quiz'; S.mi = 0; S.mflip = false; S.memoDir = 'next'; render(); return;
-        case 'memoFlip': S.mflip = !S.mflip; render(); return;
+        case 'memo': pushPlace(currentPlace()); S.view = 'memo'; S.tab = 'quiz'; S.mi = 0; S.mflip = false; S.memoDir = 'next'; S.memoAnim = 'slide'; render(); return;
+        case 'memoFlip': {
+          S.mflip = !S.mflip;
+          S.memoAnim = 'flip';
+          const flipCard = document.querySelector('.memo-view .flash-card');
+          if (flipCard) {
+            flipCard.classList.remove('anim-next', 'anim-prev');
+            flipCard.classList.toggle('is-flipped', S.mflip);
+          }
+          return;
+        }
         case 'memoIndex': memoIndexHTML(); return;
-        case 'memoGoto': closeSheet(); S.mi = parseInt(i, 10) || 0; S.mflip = false; render(); return;
+        case 'memoGoto': closeSheet(); S.mi = parseInt(i, 10) || 0; S.mflip = false; S.memoAnim = 'slide'; render(); return;
         case 'memoPrev': memoStep(-1); return;
         case 'memoNext': memoStep(1); return;
-        case 'memFilter': S.mf = v; S.mi = 0; S.mflip = false; render(); return;
+        case 'memFilter': S.mf = v; S.mi = 0; S.mflip = false; S.memoAnim = 'slide'; render(); return;
         case 'memoRate': {
           const g = memoGroups()[v]; if (!g) return;
           const cur = S.mem[g.key];
           S.mem[g.key] = (cur && cur.r === r) ? { r: '', ts: Date.now() } : { r, ts: Date.now() };
+          S.memoAnim = 'none';
           saveMem(); render(); return;
         }
         case 'cardSheet': cardSheet(); return;

@@ -584,6 +584,8 @@
       const bar = $('qbar'); if (bar) bar.style.width = (S.idx / Math.max(1, S.queue.length) * 100) + '%';
       updateTitle();
     } else updateTitle();
+    if (S.tab === 'quiz' && S.view === 'memo') requestAnimationFrame(fitMemoView);
+    else document.body.classList.remove('memo-mode');
   }
   function updateTitle() {
     const t = $('tbTitle'), s = $('tbSub');
@@ -1100,6 +1102,58 @@
   }
   function cleanMemoAns(a) { return String(a || '').split('｜考点')[0].trim(); }
   function memoStep(d) { const q = memoQueue(); if (q.length) { S.mi = (S.mi + d + q.length) % q.length; S.mflip = false; S.memoDir = d > 0 ? 'next' : 'prev'; render(); } }
+  function fitMemoLayout() {
+    const mv = document.querySelector('.memo-view');
+    if (!mv) return;
+    document.body.classList.add('memo-mode');
+    const topbar = document.querySelector('.topbar');
+    const tabbar = document.querySelector('.tabbar');
+    const top = topbar ? topbar.getBoundingClientRect().bottom : 0;
+    const tabH = tabbar ? tabbar.getBoundingClientRect().height : 0;
+    const main = document.querySelector('main');
+    const cs = main ? getComputedStyle(main) : { paddingTop: '12px', paddingBottom: '8px' };
+    const padY = parseFloat(cs.paddingTop || 0) + parseFloat(cs.paddingBottom || 0);
+    const h = Math.max(260, window.innerHeight - top - tabH - padY);
+    mv.style.height = h + 'px';
+  }
+  function fitMemoCard() {
+    const card = document.querySelector('.memo-view .flash-card');
+    if (!card) return;
+    const face = card.querySelector('.fface');
+    if (!face) return;
+    card.classList.remove('is-tight', 'is-overflow');
+    const ans = card.querySelector('.ff-ans');
+    const mvar = card.querySelector('.mvar');
+    if (ans) {
+      let fs = 19;
+      ans.style.fontSize = '';
+      ans.style.lineHeight = '';
+      if (mvar) mvar.style.fontSize = '';
+      const ansFits = () => ans.scrollHeight <= ans.clientHeight + 2 && face.scrollHeight <= face.clientHeight + 2;
+      while (true) {
+        ans.style.fontSize = fs.toFixed(1) + 'px';
+        ans.style.lineHeight = fs >= 17 ? '1.8' : '1.62';
+        if (mvar) mvar.style.fontSize = Math.max(12, fs - 4.5).toFixed(1) + 'px';
+        if (ansFits() || fs <= 12.5) break;
+        fs = Math.max(12.5, fs - 0.5);
+      }
+      if (fs < 18) card.classList.add('is-tight');
+      if (!ansFits()) card.classList.add('is-overflow');
+      return;
+    }
+    const term = card.querySelector('.ff-term');
+    if (term) {
+      let fs = 30;
+      term.style.fontSize = '';
+      const maxH = face.clientHeight;
+      while (fs > 22) {
+        term.style.fontSize = fs.toFixed(1) + 'px';
+        if (face.scrollHeight <= maxH + 1) break;
+        fs -= 1;
+      }
+    }
+  }
+  function fitMemoView() { fitMemoLayout(); requestAnimationFrame(fitMemoCard); }
   function memHTML() {
     const q = memoQueue(); const ms = memStat();
     const i = q.length ? Math.min(Math.max(S.mi || 0, 0), q.length - 1) : 0;
@@ -1109,8 +1163,10 @@
     const others = g ? g.ansVars.slice(1).map(cleanMemoAns).filter(Boolean) : [];
     const front = g ? `<div class="fface ffront">
       <div class="ff-tag">词条</div>
-      <div class="ff-term">${esc(g.zh)}${g.en ? `<span class="ff-en">${esc(g.en)}</span>` : ''}</div>
-      <div class="ff-sub">${esc(g.chname || '')} · ${esc(g.kp || '')} · ${g.items.length} 次</div>
+      <div class="ff-front-main">
+        <div class="ff-term">${esc(g.zh)}${g.en ? `<span class="ff-en">${esc(g.en)}</span>` : ''}</div>
+        <div class="ff-sub">${esc(g.chname || '')} · ${esc(g.kp || '')} · ${g.items.length} 次</div>
+      </div>
       <div class="ff-hint">点击卡片查看释义</div>
     </div>` : '';
     const back = g ? `<div class="fface fback">
@@ -2018,6 +2074,8 @@
     clearTimeout(S._syncTimer);
     pushToRepo();
   }
+  window.addEventListener('resize', () => { if (S.tab === 'quiz' && S.view === 'memo') fitMemoView(); });
+  window.addEventListener('orientationchange', () => setTimeout(fitMemoView, 250));
   window.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { saveSess(); flushSync(); }
     else autoPull();                       // 手机切回来先拉一次别的设备的改动

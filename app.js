@@ -1777,6 +1777,9 @@
 
   /* ---------- events ---------- */
   let touchX = 0, touchY = 0, touchCard = null, touchSwiped = false;
+  const EDGE_ZONE = 32;
+  let edgeBack = { active: false, decided: false, startX: 0, startY: 0 };
+  let edgeBackAt = 0;
   document.addEventListener('input', e => {
     const t = e.target;
     if (t && t.id === 'noteInline') { const q = S.queue[S.idx]; if (q) setNoteDraft(q.id, t.value); }
@@ -1784,6 +1787,7 @@
 
   document.addEventListener('click', async e => {
     if (touchSwiped) { touchSwiped = false; return; }
+    if (Date.now() - edgeBackAt < 500) return;
     const el = e.target.closest('[data-act]');
     if (el) {
       const act = el.dataset.act, v = el.dataset.v, i = el.dataset.i, r = el.dataset.r;
@@ -2009,7 +2013,7 @@
   });
   document.addEventListener('touchstart', e => {
     const card = e.target.closest && e.target.closest('.flash-card');
-    if (card) { touchCard = card; touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; touchSwiped = false; }
+    if (card && e.touches[0].clientX > EDGE_ZONE) { touchCard = card; touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; touchSwiped = false; }
   }, { passive: true });
   document.addEventListener('touchend', e => {
     if (!touchCard) return;
@@ -2021,6 +2025,39 @@
     }
     touchCard = null;
   }, { passive: false });
+
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || !NAV.length) return;
+    const t = e.touches[0];
+    if (t.clientX > EDGE_ZONE) return;
+    const sh = $('sheet');
+    if (sh && sh.classList.contains('show')) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    edgeBack = { active: true, decided: false, startX: t.clientX, startY: t.clientY };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!edgeBack.active) return;
+    const t = e.touches[0];
+    const dx = t.clientX - edgeBack.startX, dy = t.clientY - edgeBack.startY;
+    if (!edgeBack.decided) {
+      if (Math.abs(dx) <= 8 && Math.abs(dy) <= 8) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.2) { edgeBack.active = false; return; }
+      edgeBack.decided = true;
+    }
+    if (edgeBack.decided && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchend', e => {
+    if (!edgeBack.active) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - edgeBack.startX, dy = t.clientY - edgeBack.startY;
+    const shouldBack = dx > 64 && dx > Math.abs(dy) * 1.2;
+    edgeBack.active = false;
+    if (shouldBack && NAV.length) {
+      edgeBackAt = Date.now();
+      goBack();
+    }
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { edgeBack.active = false; }, { passive: true });
 
   document.addEventListener('change', e => {
     if (e.target && e.target.id === 'impFile') {

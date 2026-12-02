@@ -7,7 +7,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
-  font-size:16px;-webkit-font-smoothing:antialiased}
+  font-size:16px;-webkit-font-smoothing:antialiased;touch-action:pan-y}
 body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 body.memo-mode{padding-bottom:0;overflow:hidden}
 button{font-family:inherit;border:0;background:none;color:inherit;padding:0;cursor:pointer}

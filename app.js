@@ -1068,14 +1068,29 @@
       const ct = cleanTerm(q.stem); if (g.terms.indexOf(ct) < 0) g.terms.push(ct);
       if (!g.chname) { g.ch = q.ch; g.chname = q.chname; g.kp = q.kp; }
     });
-    const arr = [...map.values()];
-    arr.forEach(g => {
+    const prep = (g, short) => {
       const cnt = new Map(); g.items.forEach(q => cnt.set(q.ans, (cnt.get(q.ans) || 0) + 1));
       g.ansVars = mergeAnsVars([...cnt.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]));
       g.years = [...new Set(g.items.map(q => q.y))].sort();
-      g.label = g.terms.slice().sort((a, b) => b.length - a.length)[0];
+      const zhOf = t => t.replace(/[（(][^）)]*[）)]/g, '').trim();
+      g.label = g.terms.slice().sort((a, b) => short
+        ? (zhOf(a).length - zhOf(b).length || b.length - a.length)
+        : b.length - a.length)[0];
       g.en = ((g.label.match(/[（(]([^）)]*)[）)]/) || [])[1] || '').trim();
-      g.zh = g.label.replace(/[（(][^）)]*[）)]/g, '').trim();
+      g.zh = zhOf(g.label);
+      if (/^[-－–]/.test(g.en)) g.en = ((g.zh.match(/[\u0391-\u03c9]+/) || [])[0] || '') + g.en;
+    };
+    const all = [...map.values()];
+    all.forEach(g => prep(g, false));
+    const arr = [];
+    all.slice().sort((a, b) => a.key.length - b.key.length).forEach(g => {
+      const host = arr.find(h => (h.key.indexOf(g.key) >= 0 || g.key.indexOf(h.key) >= 0)
+        && memoAnsKey(h.ansVars[0]) === memoAnsKey(g.ansVars[0]));
+      if (!host) { arr.push(g); return; }
+      host.items = host.items.concat(g.items);
+      g.terms.forEach(t => { if (host.terms.indexOf(t) < 0) host.terms.push(t); });
+      if (S.mem && S.mem[g.key] && !S.mem[host.key]) S.mem[host.key] = S.mem[g.key];
+      prep(host, true);
     });
     arr.sort((a, b) => (parseInt(a.years[0], 10) - parseInt(b.years[0], 10)) || a.zh.localeCompare(b.zh, 'zh'));
     arr.forEach((g, i) => { g.idx = i; });

@@ -1051,6 +1051,11 @@
       <div style="margin-top:12px"><button class="btn ghost block" data-act="closeSheet">关闭</button></div>`);
     setTimeout(() => { const el = $('sq'); if (el) el.focus(); }, 60);
   }
+  function memoAnsKey(s) { return String(s || '').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, ''); }
+  function mergeAnsVars(vars) {
+    if (vars.length < 2) return vars;
+    return [vars.slice().sort((a, b) => memoAnsKey(b).length - memoAnsKey(a).length)[0]];
+  }
   function memoGroups() {
     if (S._memo) return S._memo;
     const map = new Map();
@@ -1066,7 +1071,7 @@
     const arr = [...map.values()];
     arr.forEach(g => {
       const cnt = new Map(); g.items.forEach(q => cnt.set(q.ans, (cnt.get(q.ans) || 0) + 1));
-      g.ansVars = [...cnt.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      g.ansVars = mergeAnsVars([...cnt.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]));
       g.years = [...new Set(g.items.map(q => q.y))].sort();
       g.label = g.terms.slice().sort((a, b) => b.length - a.length)[0];
       g.en = ((g.label.match(/[（(]([^）)]*)[）)]/) || [])[1] || '').trim();
